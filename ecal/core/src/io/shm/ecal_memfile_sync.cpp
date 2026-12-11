@@ -90,8 +90,10 @@ namespace eCAL
         bool snapshot_needs_update = false;
         if (!gEventIsValid(iter->second.event_ack))
         {
-          gOpenNamedEvent(&iter->second.event_ack, event_ack_name, true);
-          snapshot_needs_update = true;
+          if (gOpenNamedEvent(&iter->second.event_ack, event_ack_name, true))
+          {
+            snapshot_needs_update = true;
+          }
         }
 
         // Set the ack event to valid again, so we will wait for the subscriber

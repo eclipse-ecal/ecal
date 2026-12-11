@@ -166,11 +166,11 @@ TEST(core_cpp_io, SyncMemoryFile_DisconnectUnblocksAndReconnectRestoresAck)
 
   // Subsequent Write must skip ack wait for the disconnected subscriber
   wattr.clock                  = 2;
-  wattr.acknowledge_timeout_ms = 500;
+  wattr.acknowledge_timeout_ms = 1000;
   const auto start_skip = std::chrono::steady_clock::now();
   EXPECT_TRUE(sync_file.Write(payload, wattr));
   const auto skip_ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start_skip).count();
-  EXPECT_LT(skip_ms, 250);
+  EXPECT_LT(skip_ms, 500);
 
   // Calling Disconnect again on already-disconnected pid remains safe
   EXPECT_TRUE(sync_file.Disconnect(pid));
@@ -180,6 +180,17 @@ TEST(core_cpp_io, SyncMemoryFile_DisconnectUnblocksAndReconnectRestoresAck)
   // Drain any stale snd event from the skipped write
   while (eCAL::gWaitForEvent(sub.event_snd, 0)) {}
 
+  // Verify Write actually blocks for the ACK timeout when no subscriber ACKs
+  wattr.clock                  = 3;
+  wattr.acknowledge_timeout_ms = 200;
+  const auto start_wait = std::chrono::steady_clock::now();
+  EXPECT_TRUE(sync_file.Write(payload, wattr));
+  const auto wait_ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start_wait).count();
+  EXPECT_GE(wait_ms, 150);
+  // Drain the snd event emitted by the unacknowledged write
+  EXPECT_TRUE(eCAL::gWaitForEvent(sub.event_snd, 500));
+
+  // Verify a subsequent ACK promptly unblocks Write
   std::atomic<bool> acked{false};
   std::thread reconnected_sub([&sub, &acked]() {
     if (eCAL::gWaitForEvent(sub.event_snd, 1000))
@@ -189,7 +200,7 @@ TEST(core_cpp_io, SyncMemoryFile_DisconnectUnblocksAndReconnectRestoresAck)
     }
   });
 
-  wattr.clock                  = 3;
+  wattr.clock                  = 4;
   wattr.acknowledge_timeout_ms = 1000;
   const auto start_reconn = std::chrono::steady_clock::now();
   EXPECT_TRUE(sync_file.Write(payload, wattr));
