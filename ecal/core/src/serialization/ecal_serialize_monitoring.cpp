@@ -556,7 +556,7 @@ namespace{
 
 namespace eCAL
 {
-  namespace protozero
+  inline namespace protozero
   {
     // monitoring - serialize/deserialize
     bool SerializeToBuffer(const Monitoring::SMonitoring& monitoring_, std::vector<char>& target_buffer_)

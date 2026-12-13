@@ -120,7 +120,7 @@ namespace
 
 namespace eCAL
 {
-  namespace protozero
+  inline namespace protozero
   {
     // log message - serialize/deserialize
     bool SerializeToBuffer(const Logging::SLogMessage& source_sample_, std::vector<char>& target_buffer_)

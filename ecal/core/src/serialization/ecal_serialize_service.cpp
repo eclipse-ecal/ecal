@@ -146,7 +146,7 @@ namespace {
 
 namespace eCAL
 {
-  namespace protozero
+  inline namespace protozero
   {
     // service request - serialize/deserialize
     bool SerializeToBuffer(const eCAL::Service::Request& source_sample_, std::vector<char>& target_buffer_)

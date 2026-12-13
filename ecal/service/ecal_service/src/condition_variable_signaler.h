@@ -43,9 +43,9 @@ public:
   ConditionVariableSignaler(const ConditionVariableSignaler&)            = delete;
   ConditionVariableSignaler& operator=(const ConditionVariableSignaler&) = delete;
 
-  // Default move constructor and assignment operator
+  // Default move constructor and delete move assignment operator
   ConditionVariableSignaler(ConditionVariableSignaler&&)            = default;
-  ConditionVariableSignaler& operator=(ConditionVariableSignaler&&) = default;
+  ConditionVariableSignaler& operator=(ConditionVariableSignaler&&) = delete;
 
   private:
     std::mutex&              mutex_;

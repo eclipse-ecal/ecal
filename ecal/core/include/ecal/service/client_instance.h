@@ -54,9 +54,9 @@ namespace eCAL
     CClientInstance(const CClientInstance&) = delete;
     CClientInstance& operator=(const CClientInstance&) = delete;
 
-    // Defaulted move constructor and move assignment operator
+    // Defaulted move constructor
     ECAL_API_EXPORTED_MEMBER CClientInstance(CClientInstance&& rhs) noexcept = default;
-    ECAL_API_EXPORTED_MEMBER CClientInstance& operator=(CClientInstance&& rhs) noexcept = default;
+    ECAL_API_EXPORTED_MEMBER CClientInstance& operator=(CClientInstance&& rhs) noexcept = delete;
 
     /**
      * @brief Blocking call of a service method, response will be returned as pair<bool, SServiceReponse>

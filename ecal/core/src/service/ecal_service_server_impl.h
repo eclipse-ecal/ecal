@@ -101,9 +101,7 @@ namespace eCAL
     EntityIdT                              m_server_id;
     SServiceId                             m_service_id;
 
-    // Server connection state and synchronization
-    mutable std::mutex                     m_connected_mutex; // mutex protecting m_connected (modified by the event callbacks in another thread)
-    bool                                   m_connected = false;
+    // Server creation state
     std::atomic<bool>                      m_created;
 
     // Server method map and synchronization

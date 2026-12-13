@@ -786,7 +786,7 @@ namespace
 
 namespace eCAL
 {
-namespace protozero
+inline namespace protozero
 {
   bool SerializeToBuffer(const ::eCAL::Registration::Sample& source_sample_, std::vector<char>& target_buffer_)
   {

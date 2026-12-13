@@ -40,7 +40,7 @@ namespace eCAL
       auto descgate = g_descgate();
       if (descgate) 
       {
-        topic_ids_ = std::move(descgate->GetPublisherIDs());
+        topic_ids_ = descgate->GetPublisherIDs();
         return true;
       }
       
@@ -72,7 +72,7 @@ namespace eCAL
       auto descgate = g_descgate();
       if (descgate) 
       {
-        topic_ids_ = std::move(descgate->GetSubscriberIDs());
+        topic_ids_ = descgate->GetSubscriberIDs();
         return true;
       }
       return false;
@@ -103,7 +103,7 @@ namespace eCAL
       auto descgate = g_descgate();
       if (descgate)
       {
-        service_ids_ = std::move(descgate->GetServerIDs());
+        service_ids_ = descgate->GetServerIDs();
         return true;
       }
       return false;
@@ -121,7 +121,7 @@ namespace eCAL
       auto descgate = g_descgate();
       if (descgate) 
       {
-        service_ids_ = std::move(descgate->GetClientIDs());
+        service_ids_ = descgate->GetClientIDs();
         return true;
       }
       return false;
