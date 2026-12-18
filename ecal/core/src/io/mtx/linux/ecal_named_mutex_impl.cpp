@@ -40,7 +40,7 @@ struct alignas(8) eCAL::CNamedMutexImpl::named_mutex_t
 {
   pthread_mutex_t  mtx;
   pthread_cond_t   cvar;
-  uint8_t          locked;
+  uint8_t          locked{};
 };
 using named_mutex_t = eCAL::CNamedMutexImpl::named_mutex_t;
 
