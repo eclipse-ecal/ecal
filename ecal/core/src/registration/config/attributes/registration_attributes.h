@@ -36,31 +36,31 @@ namespace eCAL
 
     struct SUDPAttributes
     {
-      bool           broadcast;
-      int            port;
-      int            sendbuffer;
-      int            receivebuffer;
-      int            max_datagram_size;
+      bool           broadcast{};
+      int            port{};
+      int            sendbuffer{};
+      int            receivebuffer{};
+      int            max_datagram_size{};
       std::string    group;
-      int            ttl;
+      int            ttl{};
     };
 
     struct SSHMAttributes
     {
       std::string    domain;
-      size_t         queue_size;
+      size_t         queue_size{};
     };
 
     struct SAttributes
     {
       std::chrono::milliseconds timeout;
-      eTransportMode            transport_mode;
-      bool                      network_enabled;
-      bool                      loopback;
-      unsigned int              refresh;
+      eTransportMode            transport_mode{};
+      bool                      network_enabled{};
+      bool                      loopback{};
+      unsigned int              refresh{};
       std::string               host_name;
       std::string               shm_transport_domain;
-      int                       process_id;
+      int                       process_id{};
 
       SUDPAttributes            udp;
       SSHMAttributes            shm;

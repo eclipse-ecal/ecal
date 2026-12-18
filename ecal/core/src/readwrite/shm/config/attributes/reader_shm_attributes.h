@@ -29,8 +29,8 @@ namespace eCAL
     {
       struct SAttributes
       {
-        int          process_id;
-        unsigned int registration_timeout_ms;
+        int          process_id{};
+        unsigned int registration_timeout_ms{};
       };
     }
   }

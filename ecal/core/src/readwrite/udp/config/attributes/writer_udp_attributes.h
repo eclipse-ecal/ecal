@@ -31,16 +31,16 @@ namespace eCAL
       struct SAttributes
       {
         std::string address;
-        int         port;
-        int         ttl;
-        bool        broadcast;
-        bool        loopback;
-        int         send_buffer;
-        int         max_datagram_size;
+        int         port{};
+        int         ttl{};
+        bool        broadcast{};
+        bool        loopback{};
+        int         send_buffer{};
+        int         max_datagram_size{};
 
         std::string host_name;
         std::string topic_name;
-        uint64_t    topic_id;
+        uint64_t    topic_id{};
       };
     }
   }

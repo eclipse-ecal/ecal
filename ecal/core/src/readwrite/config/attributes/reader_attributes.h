@@ -29,31 +29,31 @@ namespace eCAL
   {
     struct SUDPAttributes
     {
-      bool        enable;
-      bool        broadcast;
-      int         port;
-      int         receivebuffer;
+      bool        enable{};
+      bool        broadcast{};
+      int         port{};
+      int         receivebuffer{};
       std::string group;
     };
 
     struct STCPAttributes
     {
-      bool   enable;
-      size_t thread_pool_size;
-      int    max_reconnection_attempts;
+      bool   enable{};
+      size_t thread_pool_size{};
+      int    max_reconnection_attempts{};
     };
 
     struct SSHMAttributes
     {
-      bool enable;
+      bool enable{};
     };
 
     struct SAttributes
     {
-      bool         network_enabled;
-      bool         drop_out_of_order_messages;
-      bool         loopback;
-      unsigned int registration_timeout_ms;
+      bool         network_enabled{};
+      bool         drop_out_of_order_messages{};
+      bool         loopback{};
+      unsigned int registration_timeout_ms{};
 
       SUDPAttributes udp;
       STCPAttributes tcp;
@@ -62,11 +62,11 @@ namespace eCAL
       std::string topic_name;
       std::string host_name;
       std::string shm_transport_domain;
-      int         process_id;
+      int         process_id{};
       std::string process_name;
       std::string unit_name;
-      bool        share_topic_type;
-      bool        share_topic_description;
+      bool        share_topic_type{};
+      bool        share_topic_description{};
     };
   }
 }
