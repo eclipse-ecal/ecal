@@ -71,10 +71,10 @@ namespace eCAL
 #pragma pack(push, 1)
   struct SMemfileBroadcastEvent
   {
-    std::int32_t process_id;
-    std::int64_t timestamp;
-    std::uint64_t event_id;
-    eMemfileBroadcastEventType type;
+    std::int32_t process_id{};
+    std::int64_t timestamp{};
+    std::uint64_t event_id{};
+    eMemfileBroadcastEventType type{};
   };
 #pragma pack(pop)
 

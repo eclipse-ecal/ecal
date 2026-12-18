@@ -35,9 +35,9 @@ namespace eCAL
   **/
   struct SVersion
   {
-    const int major; //!< major version number
-    const int minor; //!< minor version number
-    const int patch; //!< patch version number
+    const int major{}; //!< major version number
+    const int minor{}; //!< minor version number
+    const int patch{}; //!< patch version number
   };
 
   /**

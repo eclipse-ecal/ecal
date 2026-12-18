@@ -29,11 +29,11 @@ namespace eCAL
     {
       struct SAttributes
       {
-        bool        network_enabled;
-        bool        loopback;
+        bool        network_enabled{};
+        bool        loopback{};
         std::string shm_transport_domain;
         std::string host_name;
-        int         process_id;
+        int         process_id{};
       };
     }
   }

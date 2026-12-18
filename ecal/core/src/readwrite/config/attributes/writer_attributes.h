@@ -32,29 +32,29 @@ namespace eCAL
   {
     struct SUDPAttributes
     {
-      bool        enable;
-      bool        broadcast;
-      int         port;
-      int         send_buffer;
-      int         max_datagram_size;
+      bool        enable{};
+      bool        broadcast{};
+      int         port{};
+      int         send_buffer{};
+      int         max_datagram_size{};
       std::string group;
-      int         ttl;
+      int         ttl{};
     };
 
     struct STCPAttributes
     {
-      bool   enable;
-      size_t thread_pool_size;
+      bool   enable{};
+      size_t thread_pool_size{};
     };
 
     struct SSHMAttributes
     {
-      bool         enable;
-      bool         zero_copy_mode;
-      unsigned int acknowledge_timeout_ms;
-      unsigned int memfile_buffer_count;
-      unsigned int memfile_min_size_bytes;
-      unsigned int memfile_reserve_percent;
+      bool         enable{};
+      bool         zero_copy_mode{};
+      unsigned int acknowledge_timeout_ms{};
+      unsigned int memfile_buffer_count{};
+      unsigned int memfile_min_size_bytes{};
+      unsigned int memfile_reserve_percent{};
     };
 
 
@@ -64,12 +64,12 @@ namespace eCAL
       LayerPriorityVector  layer_priority_local;
       LayerPriorityVector  layer_priority_remote;
 
-      bool                 network_enabled;
-      bool                 loopback;
+      bool                 network_enabled{};
+      bool                 loopback{};
 
       std::string          host_name;
       std::string          shm_transport_domain;
-      int                  process_id;
+      int                  process_id{};
       std::string          process_name;
 
       std::string          unit_name;

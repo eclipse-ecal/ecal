@@ -30,10 +30,10 @@ namespace eCAL
       struct SAttributes
       {
         std::string address;
-        int         port;
-        bool        broadcast;
-        bool        loopback;
-        int         receive_buffer;
+        int         port{};
+        bool        broadcast{};
+        bool        loopback{};
+        int         receive_buffer{};
       };
     }
   }

@@ -44,7 +44,7 @@ namespace eCAL
       struct MulticastConfiguration
       {
         Types::IpAddressV4 group{"239.0.0.1"}; //!< UDP multicast group base
-        unsigned int       ttl;                /*!< UDP ttl value, also known as hop limit, is used in determining 
+        unsigned int       ttl{};              /*!< UDP ttl value, also known as hop limit, is used in determining 
                                                     the intermediate routers being traversed towards the destination */
       };
 

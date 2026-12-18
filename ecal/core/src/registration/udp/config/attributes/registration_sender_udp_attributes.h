@@ -30,12 +30,12 @@ namespace eCAL
       struct SSenderAttributes
       {
         std::string address;
-        int         port;
-        int         ttl;
-        bool        broadcast;
-        bool        loopback;
-        int         sndbuf;
-        int         max_datagram_size;
+        int         port{};
+        int         ttl{};
+        bool        broadcast{};
+        bool        loopback{};
+        int         sndbuf{};
+        int         max_datagram_size{};
       };
     }
   }

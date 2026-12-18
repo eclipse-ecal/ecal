@@ -30,7 +30,7 @@ namespace eCAL
       struct SAttributes
       {
         std::string  domain;
-        size_t       queue_size;
+        size_t       queue_size{};
       };
     }
   }

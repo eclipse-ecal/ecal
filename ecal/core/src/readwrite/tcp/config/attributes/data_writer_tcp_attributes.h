@@ -32,9 +32,9 @@ namespace eCAL
       struct SAttributes
       {
         std::string topic_name;
-        uint64_t    topic_id;
+        uint64_t    topic_id{};
 
-        size_t thread_pool_size;
+        size_t thread_pool_size{};
       };
     }
   }
