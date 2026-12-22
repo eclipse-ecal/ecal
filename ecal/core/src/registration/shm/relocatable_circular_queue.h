@@ -218,10 +218,10 @@ private:
 #pragma pack(push, 1)
   struct Header
   {
-    std::uint64_t back_index;
-    std::uint64_t front_index;
-    std::size_t size;
-    std::size_t max_size;
+    std::uint64_t back_index{};
+    std::uint64_t front_index{};
+    std::size_t size{};
+    std::size_t max_size{};
   };
 #pragma pack(pop)
 

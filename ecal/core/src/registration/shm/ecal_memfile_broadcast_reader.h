@@ -49,7 +49,7 @@ namespace eCAL
     {
       std::shared_ptr <CMemoryFile> payload_memfile;
       std::vector<char>             payload_memfile_buffer;
-      std::int64_t                  timestamp;
+      std::int64_t                  timestamp{};
     };
   public:
     CMemoryFileBroadcastReader(std::shared_ptr<CMemFileMap> memfile_map_);

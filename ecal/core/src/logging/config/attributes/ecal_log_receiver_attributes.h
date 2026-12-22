@@ -32,16 +32,16 @@ namespace eCAL
       struct SUDPReceiver
       {
         std::string address;
-        int         port;
-        bool        broadcast;
-        bool        loopback;
-        int         rcvbuf;
+        int         port{};
+        bool        broadcast{};
+        bool        loopback{};
+        int         rcvbuf{};
       };
       
       SUDPReceiver udp_receiver;
 
-      bool         network_enabled;
-      bool         receive_enabled;
+      bool         network_enabled{};
+      bool         receive_enabled{};
       std::string  host_name;
    };
   }

@@ -31,19 +31,19 @@ namespace eCAL
     {
       struct SSink
       {
-        bool                enabled;
-        Filter              log_level;
+        bool                enabled{};
+        Filter              log_level{};
       };
 
       struct SUDP
       {
         std::string address;
-        int         port;
-        int         ttl;
-        bool        broadcast;
-        bool        loopback;
-        int         sndbuf;
-        int         max_datagram_size;
+        int         port{};
+        int         ttl{};
+        bool        broadcast{};
+        bool        loopback{};
+        int         sndbuf{};
+        int         max_datagram_size{};
       };
 
       struct SFile
@@ -58,7 +58,7 @@ namespace eCAL
       SUDP                   udp_config;
       SFile                  file_config;
 
-      int                    process_id;
+      int                    process_id{};
       std::string            host_name;
       std::string            process_name;
       std::string            unit_name;
