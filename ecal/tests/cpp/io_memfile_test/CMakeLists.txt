@@ -70,3 +70,22 @@ set_property(TARGET ${PROJECT_NAME} PROPERTY FOLDER tests/cpp/io)
 source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}" FILES 
     ${${PROJECT_NAME}_src}
 )
+
+# --------------------------------------------------------
+# CSyncMemoryFile unit tests
+# --------------------------------------------------------
+ecal_add_gtest(test_memfile_sync src/memfile_sync_test.cpp)
+
+target_link_libraries(test_memfile_sync
+  PRIVATE
+    $<$<AND:$<BOOL:${UNIX}>,$<NOT:$<BOOL:${APPLE}>>>:rt>
+    Threads::Threads
+    ecal_core_private
+    eCAL::ecal-utils
+)
+
+target_compile_features(test_memfile_sync PRIVATE cxx_std_14)
+
+ecal_install_gtest(test_memfile_sync)
+
+set_property(TARGET test_memfile_sync PROPERTY FOLDER tests/cpp/io)

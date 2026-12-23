@@ -32,9 +32,11 @@
 #include "ecal_eventhandle.h"
 #include "ecal_memfile.h"
 
+#include <memory>
 #include <mutex>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace eCAL
 {
@@ -82,8 +84,13 @@ namespace eCAL
       EventHandleT event_ack;
       bool         event_ack_is_invalid = false;    //!< The ack event has timeouted. Thus, we don't wait for it anymore, until the subscriber notifies us via registration layer that it is still alive.
     };
-    using EventHandleMapT = std::unordered_map<int32_t, SEventHandlePair>;
-    std::mutex       m_event_handle_map_sync;
-    EventHandleMapT  m_event_handle_map;
+    using EventHandleMapT      = std::unordered_map<int32_t, SEventHandlePair>;
+    using EventHandleSnapshotT = std::vector<SEventHandlePair>;
+
+    std::shared_ptr<const EventHandleSnapshotT> RebuildEventHandleSnapshotLocked() const;
+
+    std::mutex                                  m_event_handle_map_sync;
+    EventHandleMapT                             m_event_handle_map;
+    std::shared_ptr<const EventHandleSnapshotT> m_event_handle_snapshot;
   };
 }

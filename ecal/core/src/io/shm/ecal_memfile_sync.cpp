@@ -30,10 +30,12 @@
 #include "ecal_memfile_sync.h"
 
 #include <chrono>
+#include <memory>
 #include <mutex>
 #include <sstream>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace eCAL
 {
@@ -63,33 +65,52 @@ namespace eCAL
     const std::string event_snd_name = m_memfile_name + "_" + process_id_string;
     const std::string event_ack_name = m_memfile_name + "_" + process_id_string + "_ack";
 
-    // check for existing process
-    const std::lock_guard<std::mutex> lock(m_event_handle_map_sync);
-    const EventHandleMapT::iterator iter = m_event_handle_map.find(process_id_);
+    std::shared_ptr<const EventHandleSnapshotT> old_snapshot;
+    {
+      // check for existing process
+      const std::lock_guard<std::mutex> lock(m_event_handle_map_sync);
+      const EventHandleMapT::iterator iter = m_event_handle_map.find(process_id_);
 
-    // add a new process id and create the sync and acknowledge event
-    if (iter == m_event_handle_map.end())
-    {
-      SEventHandlePair event_pair;
-      gOpenNamedEvent(&event_pair.event_snd, event_snd_name, true);
-      gOpenNamedEvent(&event_pair.event_ack, event_ack_name, true);
-      m_event_handle_map.insert(std::pair<int32_t, SEventHandlePair>(process_id_, event_pair));
-      return true;
-    }
-    else
-    {
-      // okay we have registered process events for that process id
-      // we have to check the acknowledge event because it's possible that this
-      // event was deactivated by a sync timeout in SendSyncEvents
-      if (!gEventIsValid(iter->second.event_ack))
+      // add a new process id and create the sync and acknowledge event
+      if (iter == m_event_handle_map.end())
       {
-        gOpenNamedEvent(&iter->second.event_ack, event_ack_name, true);
+        SEventHandlePair event_pair;
+        gOpenNamedEvent(&event_pair.event_snd, event_snd_name, true);
+        gOpenNamedEvent(&event_pair.event_ack, event_ack_name, true);
+        m_event_handle_map.insert(std::pair<int32_t, SEventHandlePair>(process_id_, event_pair));
+        old_snapshot = RebuildEventHandleSnapshotLocked();
+        m_event_handle_snapshot.swap(old_snapshot);
+        return true;
       }
+      else
+      {
+        // okay we have registered process events for that process id
+        // we have to check the acknowledge event because it's possible that this
+        // event was deactivated by a sync timeout in SendSyncEvents
+        bool snapshot_needs_update = false;
+        if (!gEventIsValid(iter->second.event_ack))
+        {
+          if (gOpenNamedEvent(&iter->second.event_ack, event_ack_name, true))
+          {
+            snapshot_needs_update = true;
+          }
+        }
 
-      // Set the ack event to valid again, so we will wait for the subscriber
-      iter->second.event_ack_is_invalid = false;
+        // Set the ack event to valid again, so we will wait for the subscriber
+        if (iter->second.event_ack_is_invalid)
+        {
+          iter->second.event_ack_is_invalid = false;
+          snapshot_needs_update = true;
+        }
 
-      return true;
+        if (snapshot_needs_update)
+        {
+          old_snapshot = RebuildEventHandleSnapshotLocked();
+          m_event_handle_snapshot.swap(old_snapshot);
+        }
+
+        return true;
+      }
     }
   }
 
@@ -110,16 +131,24 @@ namespace eCAL
   {
     if (!m_created) return false;
 
-    const std::lock_guard<std::mutex> lock(m_event_handle_map_sync);
-    const EventHandleMapT::iterator iter = m_event_handle_map.find(process_id_);
-    if (iter != m_event_handle_map.end())
+    std::shared_ptr<const EventHandleSnapshotT> old_snapshot;
     {
-      SEventHandlePair& event_pair = iter->second;
-      // fire acknowledge events, to unlock blocking send function
-      gSetEvent(event_pair.event_ack);
-      // mark the event to be ignored by the send function.
-      event_pair.event_ack_is_invalid = true;
-      return true;
+      const std::lock_guard<std::mutex> lock(m_event_handle_map_sync);
+      const EventHandleMapT::iterator iter = m_event_handle_map.find(process_id_);
+      if (iter != m_event_handle_map.end())
+      {
+        SEventHandlePair& event_pair = iter->second;
+        // fire acknowledge events, to unlock blocking send function
+        gSetEvent(event_pair.event_ack);
+        // mark the event to be ignored by the send function.
+        if (!event_pair.event_ack_is_invalid)
+        {
+          event_pair.event_ack_is_invalid = true;
+          old_snapshot = RebuildEventHandleSnapshotLocked();
+          m_event_handle_snapshot.swap(old_snapshot);
+        }
+        return true;
+      }
     }
 
     return false;
@@ -342,6 +371,22 @@ namespace eCAL
     return true;
   }
 
+  std::shared_ptr<const CSyncMemoryFile::EventHandleSnapshotT> CSyncMemoryFile::RebuildEventHandleSnapshotLocked() const
+  {
+    if (m_event_handle_map.empty())
+    {
+      return nullptr;
+    }
+
+    auto snapshot = std::make_shared<EventHandleSnapshotT>();
+    snapshot->reserve(m_event_handle_map.size());
+    for (const auto& event_handle : m_event_handle_map)
+    {
+      snapshot->push_back(event_handle.second);
+    }
+    return snapshot;
+  }
+
   void CSyncMemoryFile::SyncContent()
   {
     if (!m_created) return;
@@ -349,61 +394,60 @@ namespace eCAL
     // fire the publisher events
     // connected subscribers will read the content from the memory file
 
-    // we work on a copy of the event handle map, this is needed to ..
+    // we work on an immutable snapshot of the event handles, this is needed to ..
     // 1. unlock a memory file sync via Disconnect(process_id) (ack event is set by the Disconnect in this case)
     // 2. be able to add a new memory file sync via Connect(process_id)
-    EventHandleMapT event_handle_map_snapshot;
+    std::shared_ptr<const EventHandleSnapshotT> event_handle_snapshot;
     {
       const std::lock_guard<std::mutex> lock(m_event_handle_map_sync);
-      event_handle_map_snapshot = m_event_handle_map;
+      event_handle_snapshot = m_event_handle_snapshot;
     }
 
-    // "eat" old acknowledge events :)
-    if (m_attr.timeout_ack_ms != 0)
+    if (event_handle_snapshot && !event_handle_snapshot->empty())
     {
-      for (const auto& event_handle : event_handle_map_snapshot)
+      // "eat" old acknowledge events :)
+      if (m_attr.timeout_ack_ms != 0)
       {
-        while (gWaitForEvent(event_handle.second.event_ack, 0)) {}
-      }
-    }
-
-    // send sync (memory file update) event
-    for (const auto& event_handle : event_handle_map_snapshot)
-    {
-      // send sync event
-      gSetEvent(event_handle.second.event_snd);
-    }
-
-    // wait for acknowledgment event from receiver side
-    if (m_attr.timeout_ack_ms != 0)
-    {
-      // take start time for all acknowledge timeouts
-      const auto start_time = std::chrono::steady_clock::now();
-
-      for (auto& event_handle : event_handle_map_snapshot)
-      {
-        const auto time_since_start = std::chrono::steady_clock::now() - start_time;
-        const auto time_to_wait     = std::chrono::milliseconds(m_attr.timeout_ack_ms)- time_since_start;
-        long       time_to_wait_ms  = static_cast<long>(std::chrono::duration_cast<std::chrono::milliseconds>(time_to_wait).count());
-        if (time_to_wait_ms <= 0) time_to_wait_ms = 0;
-
-        if (event_handle.second.event_ack_is_invalid)
+        for (const auto& event_handle : *event_handle_snapshot)
         {
-          // The ack event has timeouted before. Thus, we don't wait for it
-          // anymore, until the subscriber notifies us via registration layer
-          // that it is still alive.
-          continue;
+          while (gWaitForEvent(event_handle.event_ack, 0)) {}
         }
+      }
 
-        if (!gWaitForEvent(event_handle.second.event_ack, time_to_wait_ms))
+      // send sync (memory file update) event
+      for (const auto& event_handle : *event_handle_snapshot)
+      {
+        // send sync event
+        gSetEvent(event_handle.event_snd);
+      }
+
+      // wait for acknowledgment event from receiver side
+      if (m_attr.timeout_ack_ms != 0)
+      {
+        // take start time for all acknowledge timeouts
+        const auto start_time = std::chrono::steady_clock::now();
+
+        for (const auto& event_handle : *event_handle_snapshot)
         {
-          // Remember that this event has timeouted. This will not cause the
-          // publisher to wait for it anymore, until the subscriber actively
-          // requests that via registration layer again.
-          event_handle.second.event_ack_is_invalid = true;
+          const auto time_since_start = std::chrono::steady_clock::now() - start_time;
+          const auto time_to_wait     = std::chrono::milliseconds(m_attr.timeout_ack_ms) - time_since_start;
+          long       time_to_wait_ms  = static_cast<long>(std::chrono::duration_cast<std::chrono::milliseconds>(time_to_wait).count());
+          if (time_to_wait_ms <= 0) time_to_wait_ms = 0;
+
+          if (event_handle.event_ack_is_invalid)
+          {
+            // The ack event has timeouted before. Thus, we don't wait for it
+            // anymore, until the subscriber notifies us via registration layer
+            // that it is still alive.
+            continue;
+          }
+
+          if (!gWaitForEvent(event_handle.event_ack, time_to_wait_ms))
+          {
 #ifndef NDEBUG
-          Logging::Log(Logging::log_level_debug2, m_base_name + "::CSyncMemoryFile::SignalWritten - ACK event timeout");
+            Logging::Log(Logging::log_level_debug2, m_base_name + "::CSyncMemoryFile::SignalWritten - ACK event timeout");
 #endif
+          }
         }
       }
     }
@@ -419,29 +463,33 @@ namespace eCAL
   */
   void CSyncMemoryFile::DisconnectAll()
   {
-    const std::lock_guard<std::mutex> lock(m_event_handle_map_sync);
-
-    // fire acknowledge events, to unlock blocking send function
-    for (const auto& event_handle : m_event_handle_map)
+    std::shared_ptr<const EventHandleSnapshotT> old_snapshot;
     {
-      gSetEvent(event_handle.second.event_ack);
-    }
+      const std::lock_guard<std::mutex> lock(m_event_handle_map_sync);
 
-    // close all events
-    for (const auto& event_handle : m_event_handle_map)
-    {
-      gCloseEvent(event_handle.second.event_snd);
-      gCloseEvent(event_handle.second.event_ack);
-    }
+      // fire acknowledge events, to unlock blocking send function
+      for (const auto& event_handle : m_event_handle_map)
+      {
+        gSetEvent(event_handle.second.event_ack);
+      }
 
-    // invalidate all events
-    for (auto& event_handle : m_event_handle_map)
-    {
-      gInvalidateEvent(&event_handle.second.event_snd);
-      gInvalidateEvent(&event_handle.second.event_ack);
-    }
+      // close all events
+      for (const auto& event_handle : m_event_handle_map)
+      {
+        gCloseEvent(event_handle.second.event_snd);
+        gCloseEvent(event_handle.second.event_ack);
+      }
 
-    // clear event map
-    m_event_handle_map.clear();
+      // invalidate all events
+      for (auto& event_handle : m_event_handle_map)
+      {
+        gInvalidateEvent(&event_handle.second.event_snd);
+        gInvalidateEvent(&event_handle.second.event_ack);
+      }
+
+      // clear event map and snapshot
+      m_event_handle_map.clear();
+      old_snapshot = std::move(m_event_handle_snapshot);
+    }
   }
 }
